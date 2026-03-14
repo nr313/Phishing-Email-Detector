@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Phishing Email Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #f7f6f2;
+    --bg2:      #eeecea;
+    --bg3:      #e4e2dd;
+    --surface:  #ffffff;
+    --border:   #d8d5cf;
+    --border2:  #c4c0b8;
+    --text:     #1a1816;
+    --text2:    #6b6660;
+    --text3:    #a09b94;
+    --red:      #c0392b;
+    --red-bg:   #fdf2f1;
+    --red-bd:   #f0c4c0;
+    --orange:   #c0680a;
+    --orange-bg:#fdf6ee;
+    --orange-bd:#f0d9bc;
+    --green:    #1a6b3c;
+    --green-bg: #f0f9f4;
+    --green-bd: #b8e0ca;
+    --blue:     #1a4a8a;
+    --blue-bg:  #f0f4fc;
+    --blue-bd:  #b8ccf0;
+    --mono:     'IBM Plex Mono', monospace;
+    --sans:     'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2.5rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 32px; height: 32px;
+    background: var(--text);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .brand-name {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-name span { color: var(--text3); font-weight: 400; }
+
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    letter-spacing: 0.05em;
+  }
+
+  .main { max-width: 820px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+  .hero { margin-bottom: 2rem; }
+
+  .hero h1 {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--text3);
+  }
+
+  .hero p {
+    font-size: 15px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2rem 0;
+  }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .api-row {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+
+  .api-prefix {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    padding: 0 12px;
+    border-right: 1px solid var(--border);
+    height: 40px;
+    display: flex;
+    align-items: center;
+    background: var(--bg2);
+    white-space: nowrap;
+  }
+
+  .api-row input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    background: transparent;
+    padding: 0 14px;
+    height: 40px;
+  }
+
+  .api-row input::placeholder { color: var(--text3); }
+
+  .hint {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 2rem;
+  }
+
+  .hint a { color: var(--blue); text-decoration: none; }
+  .hint a:hover { text-decoration: underline; }
+
+  .email-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .email-fields { border-bottom: 1px solid var(--border); }
+
+  .email-field {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border2);
+    padding: 0 16px;
+  }
+
+  .email-field:last-child { border-bottom: none; }
+
+  .email-field-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    width: 60px;
+    flex-shrink: 0;
+  }
+
+  .email-field input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--text);
+    background: transparent;
+    padding: 12px 8px;
+  }
+
+  .email-field input::placeholder { color: var(--text3); }
+
+  .email-body textarea {
+    width: 100%;
+    height: 220px;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+    padding: 16px;
+    background: transparent;
+  }
+
+  .email-body textarea::placeholder { color: var(--text3); }
+
+  .form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .form-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { background: var(--bg3); }
+
+  .loader {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+    padding: 1rem 0;
+  }
+  .loader.active { display: flex; }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--text);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: var(--red-bg);
+    border: 1px solid var(--red-bd);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--red);
+    font-family: var(--mono);
+    margin-bottom: 1rem;
+    display: none;
+  }
+
+  /* Result card */
+  #resultCard { display: none; }
+  #resultCard.visible { display: block; }
+
+  .verdict-card {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .verdict-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .verdict-header.phishing {
+    background: var(--red-bg);
+    border-bottom: 1px solid var(--red-bd);
+  }
+  .verdict-header.suspicious {
+    background: var(--orange-bg);
+    border-bottom: 1px solid var(--orange-bd);
+  }
+  .verdict-header.safe {
+    background: var(--green-bg);
+    border-bottom: 1px solid var(--green-bd);
+  }
+
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .verdict-label.phishing { color: var(--red); }
+  .verdict-label.suspicious { color: var(--orange); }
+  .verdict-label.safe { color: var(--green); }
+
+  .verdict-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .confidence-block { text-align: right; }
+
+  .confidence-pct {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .confidence-pct.phishing { color: var(--red); }
+  .confidence-pct.suspicious { color: var(--orange); }
+  .confidence-pct.safe { color: var(--green); }
+
+  .confidence-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .verdict-body {
+    background: var(--surface);
+    padding: 1.25rem 1.5rem;
+  }
+
+  .verdict-summary {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+    margin-bottom: 1.25rem;
+  }
+
+  .indicators-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+
+  .indicators { display: flex; flex-direction: column; gap: 8px; }
+
+  .indicator {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .indicator.high { background: var(--red-bg); border-color: var(--red-bd); }
+  .indicator.medium { background: var(--orange-bg); border-color: var(--orange-bd); }
+  .indicator.low { background: var(--blue-bg); border-color: var(--blue-bd); }
+  .indicator.safe { background: var(--green-bg); border-color: var(--green-bd); }
+
+  .ind-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+
+  .ind-dot.high { background: var(--red); }
+  .ind-dot.medium { background: var(--orange); }
+  .ind-dot.low { background: var(--blue); }
+  .ind-dot.safe { background: var(--green); }
+
+  .ind-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .ind-desc {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .recommendations {
+    margin-top: 1.25rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+  }
+
+  .rec-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .rec-list { list-style: none; }
+
+  .rec-list li {
+    font-size: 13px;
+    color: var(--text2);
+    padding: 4px 0;
+    display: flex;
+    gap: 8px;
+  }
+
+  .rec-list li::before {
+    content: '→';
+    color: var(--text3);
+    flex-shrink: 0;
+    font-family: var(--mono);
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 3rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">✉</div>
+    <div class="brand-name">PhishGuard <span>// detector</span></div>
+  </div>
+  <div class="header-badge">AI-POWERED · v1.0</div>
+</header>
+
+<div class="main">
+
+  <div class="hero">
+    <h1>Phishing Email<br><em>Detector</em></h1>
+    <p>Paste a suspicious email below. AI analyzes the content, headers, and patterns to determine if it's a phishing attempt.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="field-label">Anthropic API Key</div>
+  <div class="api-row">
+    <div class="api-prefix">API KEY //</div>
+    <input type="password" id="apiKey" placeholder="sk-ant-api03-..." spellcheck="false"/>
+  </div>
+  <div class="hint">
+    Get your free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> &nbsp;·&nbsp; Never stored or shared
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="field-label">Email to analyze</div>
+  <div class="email-form">
+    <div class="email-fields">
+      <div class="email-field">
+        <div class="email-field-label">FROM</div>
+        <input type="text" id="emailFrom" placeholder="sender@example.com"/>
+      </div>
+      <div class="email-field">
+        <div class="email-field-label">SUBJECT</div>
+        <input type="text" id="emailSubject" placeholder="Email subject line"/>
+      </div>
+      <div class="email-field">
+        <div class="email-field-label">TO</div>
+        <input type="text" id="emailTo" placeholder="recipient@example.com (optional)"/>
+      </div>
+    </div>
+    <div class="email-body">
+      <textarea id="emailBody" placeholder="Paste the full email body here...&#10;&#10;Include any links, urgent language, requests for personal info, or anything that seems off."></textarea>
+    </div>
+    <div class="form-footer">
+      <div class="form-actions">
+        <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">Analyze Email</button>
+        <button class="btn btn-ghost" onclick="loadSample()">Load sample phish</button>
+        <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <span id="loaderText">Analyzing email patterns...</span>
+  </div>
+
+  <div id="resultCard">
+    <div class="verdict-card">
+      <div class="verdict-header" id="verdictHeader">
+        <div>
+          <div class="verdict-label" id="verdictLabel"></div>
+          <div class="verdict-title" id="verdictTitle"></div>
+        </div>
+        <div class="confidence-block">
+          <div class="confidence-pct" id="confidencePct"></div>
+          <div class="confidence-label">confidence</div>
+        </div>
+      </div>
+      <div class="verdict-body">
+        <div class="verdict-summary" id="verdictSummary"></div>
+        <div class="indicators-label">Indicators Found</div>
+        <div class="indicators" id="indicatorsContainer"></div>
+        <div class="recommendations">
+          <div class="rec-label">Recommended Actions</div>
+          <ul class="rec-list" id="recList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  PhishGuard v1.0 &nbsp;·&nbsp; AI-Powered Phishing Email Detector &nbsp;·&nbsp; Built with Claude AI
+</footer>
+
+<script>
+const SAMPLE_FROM    = 'security-alert@paypa1-support.com';
+const SAMPLE_SUBJECT = 'URGENT: Your account has been limited - Action Required';
+const SAMPLE_TO      = 'you@gmail.com';
+const SAMPLE_BODY    = `Dear Valued Customer,
+
+We have detected unusual activity on your PayPal account. Your account access has been temporarily limited.
+
+To restore full access, you must verify your information within 24 hours or your account will be permanently suspended.
+
+Click here to verify now: http://paypal-secure-verify.xyz/account/confirm?id=93821
+
+You will need to provide:
+- Full name and date of birth
+- Credit card number and CVV
+- Social Security Number (for identity verification)
+- Current password
+
+This is an automated security message. Do not reply to this email.
+
+PayPal Security Team
+PayPal Inc, 2211 North First Street, San Jose, CA`;
+
+function loadSample() {
+  document.getElementById('emailFrom').value    = SAMPLE_FROM;
+  document.getElementById('emailSubject').value = SAMPLE_SUBJECT;
+  document.getElementById('emailTo').value      = SAMPLE_TO;
+  document.getElementById('emailBody').value    = SAMPLE_BODY;
+}
+
+function clearAll() {
+  ['emailFrom','emailSubject','emailTo','emailBody'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('resultCard').classList.remove('visible');
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+function showError(msg) {
+  const b = document.getElementById('errorBox');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+
+const loaderMsgs = [
+  'Analyzing email patterns...',
+  'Checking sender reputation...',
+  'Scanning for phishing indicators...',
+  'Generating threat assessment...'
+];
+let loaderInterval;
+
+function startLoader() {
+  let i = 0;
+  document.getElementById('loader').classList.add('active');
+  loaderInterval = setInterval(() => {
+    i = (i + 1) % loaderMsgs.length;
+    document.getElementById('loaderText').textContent = loaderMsgs[i];
+  }, 1600);
+}
+
+function stopLoader() {
+  clearInterval(loaderInterval);
+  document.getElementById('loader').classList.remove('active');
+}
+
+async function analyze() {
+  const apiKey  = document.getElementById('apiKey').value.trim();
+  const from    = document.getElementById('emailFrom').value.trim();
+  const subject = document.getElementById('emailSubject').value.trim();
+  const to      = document.getElementById('emailTo').value.trim();
+  const body    = document.getElementById('emailBody').value.trim();
+
+  if (!apiKey) { showError('Please enter your Anthropic API key.'); return; }
+  if (!body && !subject) { showError('Please paste an email to analyze.'); return; }
+
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('resultCard').classList.remove('visible');
+  document.getElementById('analyzeBtn').disabled = true;
+  startLoader();
+
+  const emailContent = `FROM: ${from || '(not provided)'}
+TO: ${to || '(not provided)'}
+SUBJECT: ${subject || '(not provided)'}
+
+BODY:
+${body || '(not provided)'}`;
+
+  const systemPrompt = `You are a cybersecurity expert specializing in phishing detection and email security. Analyze the provided email and respond ONLY with a raw JSON object — no markdown, no backticks, no text outside the JSON.
+
+JSON format:
+{
+  "verdict": "<phishing|suspicious|safe>",
+  "confidence": <number 0-100>,
+  "title": "<short verdict title, e.g. 'High-confidence phishing attack' or 'Legitimate email'>",
+  "summary": "<2-3 sentence plain English explanation of your verdict>",
+  "indicators": [
+    {
+      "severity": "<high|medium|low|safe>",
+      "name": "<indicator name>",
+      "description": "<1 sentence explanation of this specific indicator found in this email>"
+    }
+  ],
+  "recommendations": [
+    "<actionable recommendation string>"
+  ]
+}
+
+Verdict guide:
+- phishing: clear malicious intent, credential harvesting, impersonation
+- suspicious: multiple red flags but not conclusive
+- safe: appears legitimate with no significant red flags
+
+List 3-6 indicators (both red flags AND positive signals).
+List 2-4 concrete recommendations.
+Return ONLY the JSON object.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: 'Analyze this email:\n\n' + emailContent }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error('API error ' + res.status + ': ' + (err.error?.message || res.statusText));
+    }
+
+    const data = await res.json();
+    const raw  = (data.content || []).map(b => b.text || '').join('').trim();
+    const s    = raw.indexOf('{');
+    const e    = raw.lastIndexOf('}');
+    if (s === -1) throw new Error('No JSON returned from AI');
+    const parsed = JSON.parse(raw.slice(s, e + 1));
+    renderResults(parsed);
+  } catch(e) {
+    showError(e.message);
+  } finally {
+    stopLoader();
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+}
+
+function renderResults(d) {
+  const v = d.verdict;
+
+  const header = document.getElementById('verdictHeader');
+  header.className = 'verdict-header ' + v;
+
+  document.getElementById('verdictLabel').className   = 'verdict-label ' + v;
+  document.getElementById('verdictLabel').textContent = v === 'phishing' ? '⚠ Phishing Detected' : v === 'suspicious' ? '⚡ Suspicious Email' : '✓ Appears Safe';
+
+  document.getElementById('verdictTitle').textContent = d.title;
+
+  const pct = document.getElementById('confidencePct');
+  pct.className   = 'confidence-pct ' + v;
+  pct.textContent = d.confidence + '%';
+
+  document.getElementById('verdictSummary').textContent = d.summary;
+
+  document.getElementById('indicatorsContainer').innerHTML = d.indicators.map(ind =>
+    `<div class="indicator ${ind.severity}">
+      <div class="ind-dot ${ind.severity}"></div>
+      <div>
+        <div class="ind-name">${ind.name}</div>
+        <div class="ind-desc">${ind.description}</div>
+      </div>
+    </div>`
+  ).join('');
+
+  document.getElementById('recList').innerHTML = d.recommendations.map(r =>
+    `<li>${r}</li>`
+  ).join('');
+
+  const card = document.getElementById('resultCard');
+  card.classList.add('visible');
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
